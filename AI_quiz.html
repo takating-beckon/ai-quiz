@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI・生成AI クイズ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Hiragino Sans', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 680px;
+      width: 100%;
+      color: #fff;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ===== Start Screen ===== */
+    #start-screen {
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 60px;
+      margin-bottom: 16px;
+    }
+
+    #start-screen h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #start-screen p {
+      color: rgba(255,255,255,0.65);
+      margin-bottom: 32px;
+      line-height: 1.7;
+    }
+
+    /* ===== Quiz Screen ===== */
+    #quiz-screen { display: none; }
+
+    .progress-bar-wrap {
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      height: 8px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-label {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 24px;
+      text-align: right;
+    }
+
+    .question-number {
+      font-size: 0.85rem;
+      color: #a78bfa;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      font-weight: 700;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 1rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: rgba(167,139,250,0.2);
+      border-color: #a78bfa;
+      transform: translateX(4px);
+    }
+
+    .option-btn .badge {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .option-btn.correct {
+      background: rgba(52, 211, 153, 0.25);
+      border-color: #34d399;
+    }
+
+    .option-btn.wrong {
+      background: rgba(248, 113, 113, 0.25);
+      border-color: #f87171;
+    }
+
+    .option-btn.reveal {
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+
+    /* ===== Feedback ===== */
+    .feedback {
+      margin-top: 20px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .feedback.correct {
+      background: rgba(52, 211, 153, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+    }
+
+    .feedback.wrong {
+      background: rgba(248, 113, 113, 0.15);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+    }
+
+    .feedback .emoji {
+      font-size: 1.3rem;
+      margin-right: 6px;
+    }
+
+    /* ===== Next Button ===== */
+    .next-btn {
+      display: none;
+      margin-top: 24px;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .next-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    /* ===== Result Screen ===== */
+    #result-screen {
+      display: none;
+      text-align: center;
+    }
+
+    .result-emoji {
+      font-size: 72px;
+      margin-bottom: 16px;
+    }
+
+    #result-screen h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .score-display {
+      font-size: 3.5rem;
+      font-weight: 900;
+      margin: 20px 0;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .result-message {
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 32px;
+      line-height: 1.7;
+      font-size: 1rem;
+    }
+
+    .result-detail {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 28px;
+      text-align: left;
+    }
+
+    .result-detail h3 {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .result-item .icon {
+      min-width: 22px;
+      font-size: 1rem;
+    }
+
+    /* ===== Common Button ===== */
+    .btn-primary {
+      display: inline-block;
+      padding: 14px 40px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===== Start Screen ===== -->
+  <div id="start-screen">
+    <div class="logo">🤖</div>
+    <h1>AI・生成AI クイズ</h1>
+    <p>
+      ChatGPT、画像生成、大規模言語モデルなど<br>
+      「AI・生成AI」に関する全5問に挑戦しよう！
+    </p>
+    <button class="btn-primary" onclick="startQuiz()">クイズをはじめる</button>
+  </div>
+
+  <!-- ===== Quiz Screen ===== -->
+  <div id="quiz-screen">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="progress-label" id="progress-label"></div>
+
+    <div class="question-number" id="question-number"></div>
+    <div class="question-text" id="question-text"></div>
+
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">次の問題へ →</button>
+  </div>
+
+  <!-- ===== Result Screen ===== -->
+  <div id="result-screen">
+    <div class="result-emoji" id="result-emoji"></div>
+    <h2 id="result-title"></h2>
+    <div class="score-display" id="score-display"></div>
+    <div class="result-message" id="result-message"></div>
+    <div class="result-detail">
+      <h3>問題の正誤</h3>
+      <div id="result-detail-list"></div>
+    </div>
+    <button class="btn-primary" onclick="restartQuiz()">もう一度挑戦する</button>
+  </div>
+
+</div>
+
+<script>
+  const questions = [
+    {
+      question: "ChatGPT を開発した企業はどこですか？",
+      options: ["Google", "Meta", "OpenAI", "Microsoft"],
+      answer: 2,
+      explanation: "ChatGPT は OpenAI が開発した大規模言語モデル（LLM）ベースのチャットAIです。2022年11月に公開され、リリースから5日でユーザー100万人を突破しました。"
+    },
+    {
+      question: "「LLM」の正式名称として正しいものはどれですか？",
+      options: [
+        "Large Language Model",
+        "Logic Learning Machine",
+        "Linear Layer Module",
+        "Linked Learning Method"
+      ],
+      answer: 0,
+      explanation: "LLM は「Large Language Model（大規模言語モデル）」の略です。GPT-4、Claude、Gemini などが代表的な LLM です。大量のテキストデータで学習し、自然な文章を生成できます。"
+    },
+    {
+      question: "画像生成AI「Stable Diffusion」の仕組みに使われている主な技術はどれですか？",
+      options: [
+        "GAN（敵対的生成ネットワーク）",
+        "拡散モデル（Diffusion Model）",
+        "再帰型ニューラルネットワーク（RNN）",
+        "サポートベクターマシン（SVM）"
+      ],
+      answer: 1,
+      explanation: "Stable Diffusion は「拡散モデル（Diffusion Model）」を採用しています。画像にノイズを加えて壊していくプロセスを逆算することで、テキストから画像を生成します。DALL-E 3 や Midjourney も同様の技術を利用しています。"
+    },
+    {
+      question: "AIが事実と異なる情報を自信を持って生成してしまう現象を何と呼びますか？",
+      options: [
+        "オーバーフィッティング",
+        "ハルシネーション（幻覚）",
+        "バイアス",
+        "プロンプトインジェクション"
+      ],
+      answer: 1,
+      explanation: "ハルシネーション（Hallucination）とは、AIが存在しない情報や事実と異なる内容を、もっともらしく生成してしまう現象です。LLM を利用する際は必ず出力内容を確認することが重要です。"
+    },
+    {
+      question: "生成AIに対して与える指示文のことを何と呼びますか？",
+      options: [
+        "スクリプト",
+        "クエリ",
+        "プロンプト",
+        "パラメータ"
+      ],
+      answer: 2,
+      explanation: "生成AIへの指示文は「プロンプト（Prompt）」と呼ばれます。より良い回答を引き出すための指示の工夫を「プロンプトエンジニアリング」といい、生成AI活用の重要なスキルになっています。"
+    }
+  ];
+
+  let currentIndex = 0;
+  let score = 0;
+  let answered = [];
+
+  function startQuiz() {
+    currentIndex = 0;
+    score = 0;
+    answered = [];
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    showQuestion();
+  }
+
+  function showQuestion() {
+    const q = questions[currentIndex];
+    const total = questions.length;
+
+    // Progress
+    const pct = (currentIndex / total) * 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('progress-label').textContent = `${currentIndex + 1} / ${total}`;
+
+    // Question
+    document.getElementById('question-number').textContent = `Q${currentIndex + 1}`;
+    document.getElementById('question-text').textContent = q.question;
+
+    // Options
+    const labels = ['A', 'B', 'C', 'D'];
+    const optionsEl = document.getElementById('options');
+    optionsEl.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerHTML = `<span class="badge">${labels[i]}</span>${opt}`;
+      btn.onclick = () => selectAnswer(i);
+      optionsEl.appendChild(btn);
+    });
+
+    // Reset feedback & next btn
+    const feedback = document.getElementById('feedback');
+    feedback.style.display = 'none';
+    feedback.className = 'feedback';
+
+    const nextBtn = document.getElementById('next-btn');
+    nextBtn.style.display = 'none';
+    nextBtn.textContent = currentIndex === total - 1 ? '結果を見る 🎉' : '次の問題へ →';
+  }
+
+  function selectAnswer(selected) {
+    const q = questions[currentIndex];
+    const buttons = document.querySelectorAll('.option-btn');
+    const feedback = document.getElementById('feedback');
+    const isCorrect = selected === q.answer;
+
+    // Disable all buttons
+    buttons.forEach((btn, i) => {
+      btn.disabled = true;
+      if (i === q.answer) btn.classList.add('correct');
+      else if (i === selected && !isCorrect) btn.classList.add('wrong');
+      else btn.classList.add('reveal');
+    });
+
+    // Feedback
+    if (isCorrect) {
+      score++;
+      feedback.className = 'feedback correct';
+      feedback.innerHTML = `<span class="emoji">✅</span><strong>正解！</strong> ${q.explanation}`;
+    } else {
+      feedback.className = 'feedback wrong';
+      feedback.innerHTML = `<span class="emoji">❌</span><strong>不正解…</strong> ${q.explanation}`;
+    }
+    feedback.style.display = 'block';
+    answered.push(isCorrect);
+
+    document.getElementById('next-btn').style.display = 'block';
+  }
+
+  function nextQuestion() {
+    currentIndex++;
+    if (currentIndex >= questions.length) {
+      showResult();
+    } else {
+      showQuestion();
+    }
+  }
+
+  function showResult() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    const result = document.getElementById('result-screen');
+    result.style.display = 'block';
+
+    const total = questions.length;
+    const pct = Math.round((score / total) * 100);
+
+    // Emoji & message
+    let emoji, title, message;
+    if (score === total) {
+      emoji = '🏆'; title = '完全制覇！';
+      message = '全問正解、お見事です！AI・生成AIの知識は完璧ですね。ぜひ職場や友人に共有してみてください。';
+    } else if (score >= 4) {
+      emoji = '🎉'; title = 'すばらしい！';
+      message = 'ほぼ正解！AI に関する知識はかなり高いレベルです。あと一歩で満点でした。';
+    } else if (score >= 3) {
+      emoji = '👍'; title = 'まずまず！';
+      message = '半分以上正解できました。生成AIの基礎はしっかり押さえています。もう一度挑戦してみましょう！';
+    } else if (score >= 1) {
+      emoji = '📚'; title = 'もう少し！';
+      message = '生成AIはまだ発展途上の分野です。解説を読んで理解を深めてみましょう！';
+    } else {
+      emoji = '🤔'; title = 'これから！';
+      message = '生成AIはこれから学ぶチャンスがたくさんあります。解説を読んでもう一度挑戦してみてください！';
+    }
+
+    document.getElementById('result-emoji').textContent = emoji;
+    document.getElementById('result-title').textContent = title;
+    document.getElementById('score-display').textContent = `${score} / ${total}点`;
+    document.getElementById('result-message').textContent = message;
+
+    // Detail list
+    const list = document.getElementById('result-detail-list');
+    list.innerHTML = '';
+    questions.forEach((q, i) => {
+      const item = document.createElement('div');
+      item.className = 'result-item';
+      item.innerHTML = `
+        <span class="icon">${answered[i] ? '✅' : '❌'}</span>
+        <span>Q${i + 1}. ${q.question}</span>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function restartQuiz() {
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
